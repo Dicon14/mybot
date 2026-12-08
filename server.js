@@ -63,7 +63,7 @@ function offerButtons(key) {
   if (!op || !BASE_URL) return undefined;
   const rows = op.list.map(function (o) {
     return [{
-      text: '📲 ' + o.name + ' — ' + o.code,
+      text: '✅ تفعيل عرض: ' + o.name + ' — ' + o.code,
       url: BASE_URL + '/dial?c=' + encodeURIComponent(o.code)
     }];
   });
