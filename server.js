@@ -15,19 +15,28 @@ app.use(express.json());
 
 // ====================================================
 // عدّل العروض هنا فقط. أضف أو احذف أسطرًا بنفس الشكل.
+// name = اسم العرض | code = الكود | info = ملاحظة (اختياري)
+// الأكواد أدناه أمثلة فقط، استبدلها بالأكواد الحقيقية.
 // ====================================================
 const OFFERS = {
   djezzy: {
     title: '📶 Djezzy',
-    list: []
+    list: [
+      { name: 'عرض مثال 1', code: '*710*1#', info: 'صالح 7 أيام' },
+      { name: 'عرض مثال 2', code: '*710*2#' }
+    ]
   },
   mobilis: {
     title: '📶 Mobilis',
-    list: []
+    list: [
+      { name: 'عرض مثال 1', code: '*600*1#', info: 'صالح 30 يومًا' }
+    ]
   },
   ooredoo: {
     title: '📶 Ooredoo',
-    list: []
+    list: [
+      { name: 'عرض مثال 1', code: '*200*1#' }
+    ]
   }
 };
 // ====================================================
@@ -51,70 +60,3 @@ const mainMenu = {
     keyboard: [['📶 عروض الأنترنت']],
     resize_keyboard: true
   }
-};
-
-const offersMenu = {
-  reply_markup: {
-    inline_keyboard: [
-      [{ text: '📶 Djezzy', callback_data: 'offers_djezzy' }],
-      [{ text: '📶 Mobilis', callback_data: 'offers_mobilis' }],
-      [{ text: '📶 Ooredoo', callback_data: 'offers_ooredoo' }]
-    ]
-  }
-};
-
-bot.onText(/\/start/, function (msg) {
-  bot.sendMessage(
-    msg.chat.id,
-    'مرحبا بك 👋\nاختر من القائمة بالأسفل لعرض الأكواد الرسمية للعروض.',
-    mainMenu
-  );
-});
-
-bot.onText(/\/offers/, function (msg) {
-  bot.sendMessage(msg.chat.id, 'اختر المشغّل:', offersMenu);
-});
-
-bot.onText(/\/id/, function (msg) {
-  bot.sendMessage(msg.chat.id, 'رقم الدردشة: ' + msg.chat.id);
-});
-
-bot.on('message', function (msg) {
-  if (!msg.text) return;
-  if (msg.text === '📶 عروض الأنترنت') {
-    bot.sendMessage(msg.chat.id, 'اختر المشغّل:', offersMenu);
-  }
-});
-
-bot.on('callback_query', function (query) {
-  const chatId = query.message.chat.id;
-  const data = query.data;
-  if (data === 'offers_djezzy') {
-    bot.sendMessage(chatId, formatOperator('djezzy'), { parse_mode: 'Markdown' });
-  }
-  if (data === 'offers_mobilis') {
-    bot.sendMessage(chatId, formatOperator('mobilis'), { parse_mode: 'Markdown' });
-  }
-  if (data === 'offers_ooredoo') {
-    bot.sendMessage(chatId, formatOperator('ooredoo'), { parse_mode: 'Markdown' });
-  }
-  bot.answerCallbackQuery(query.id);
-});
-
-app.get('/', function (req, res) {
-  res.send('OK');
-});
-
-app.post('/api/send', async function (req, res) {
-  try {
-    const chatId = req.body.chatId || process.env.CHAT_ID;
-    await bot.sendMessage(chatId, String(req.body.text || ''));
-    res.json({ ok: true });
-  } catch (e) {
-    res.status(500).json({ ok: false });
-  }
-});
-
-app.listen(process.env.PORT || 3000, function () {
-  console.log('Server running');
-});
