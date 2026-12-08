@@ -41,6 +41,8 @@ const OFFERS = {
 };
 // ====================================================
 
+const BASE_URL = (process.env.BASE_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
+
 function formatOperator(key) {
   const op = OFFERS[key];
   if (!op || op.list.length === 0) {
@@ -52,7 +54,27 @@ function formatOperator(key) {
     if (o.info) text += o.info + '\n';
     text += '\n';
   });
+  text += 'اضغط على الزر لفتح الاتصال بالكود مباشرة 👇';
   return text;
+}
+
+function offerButtons(key) {
+  const op = OFFERS[key];
+  if (!op || !BASE_URL) return undefined;
+  const rows = op.list.map(function (o) {
+    return [{
+      text: '📲 ' + o.name + ' — ' + o.code,
+      url: BASE_URL + '/dial?c=' + encodeURIComponent(o.code)
+    }];
+  });
+  return rows.length ? { inline_keyboard: rows } : undefined;
+}
+
+function sendOperator(chatId, key) {
+  const opts = { parse_mode: 'Markdown' };
+  const kb = offerButtons(key);
+  if (kb) opts.reply_markup = kb;
+  return bot.sendMessage(chatId, formatOperator(key), opts);
 }
 
 const mainMenu = {
@@ -98,20 +120,33 @@ bot.on('message', function (msg) {
 bot.on('callback_query', function (query) {
   const chatId = query.message.chat.id;
   const data = query.data;
-  if (data === 'offers_djezzy') {
-    bot.sendMessage(chatId, formatOperator('djezzy'), { parse_mode: 'Markdown' });
-  }
-  if (data === 'offers_mobilis') {
-    bot.sendMessage(chatId, formatOperator('mobilis'), { parse_mode: 'Markdown' });
-  }
-  if (data === 'offers_ooredoo') {
-    bot.sendMessage(chatId, formatOperator('ooredoo'), { parse_mode: 'Markdown' });
-  }
+  if (data === 'offers_djezzy') sendOperator(chatId, 'djezzy');
+  if (data === 'offers_mobilis') sendOperator(chatId, 'mobilis');
+  if (data === 'offers_ooredoo') sendOperator(chatId, 'ooredoo');
   bot.answerCallbackQuery(query.id);
 });
 
 bot.on('polling_error', function (err) {
   console.error('Polling error:', err.message);
+});
+
+// صفحة تفتح تطبيق الاتصال بالكود جاهزًا
+app.get('/dial', function (req, res) {
+  const code = String(req.query.c || '');
+  if (!/^[0-9*#]{2,30}$/.test(code)) return res.status(400).send('Invalid code');
+  const tel = 'tel:' + encodeURIComponent(code);
+  res.send(
+    '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>تفعيل العرض</title></head>' +
+    '<body style="font-family:sans-serif;text-align:center;padding:40px">' +
+    '<h2>الكود: <span dir="ltr">' + code + '</span></h2>' +
+    '<p><a href="' + tel + '" style="display:inline-block;padding:16px 28px;' +
+    'background:#2e7d32;color:#fff;border-radius:12px;text-decoration:none;font-size:20px">' +
+    '📞 اتصل الآن</a></p>' +
+    '<script>location.href=' + JSON.stringify(tel) + ';</script>' +
+    '</body></html>'
+  );
 });
 
 app.get('/', function (req, res) {
